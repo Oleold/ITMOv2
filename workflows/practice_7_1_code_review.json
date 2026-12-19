@@ -1,0 +1,1000 @@
+{
+  "name": "Practice 7.1 - AI PR Code Review (Hunk Inline Comments)",
+  "nodes": [
+    {
+      "parameters": {
+        "owner": {
+          "__rl": true,
+          "value": "Oleold",
+          "mode": "list",
+          "cachedResultName": "Oleold",
+          "cachedResultUrl": "https://github.com/Oleold"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "ai-course-sandbox",
+          "mode": "list",
+          "cachedResultName": "ai-course-sandbox",
+          "cachedResultUrl": "https://github.com/Oleold/ai-course-sandbox"
+        },
+        "events": [
+          "pull_request"
+        ],
+        "options": {}
+      },
+      "id": "6fd86a72-8e83-47e2-b139-4bf7fb95ca65",
+      "name": "PR Trigger",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        48
+      ],
+      "webhookId": "c0fe6ba0-78f8-4a39-a289-cdbc15dc19f9",
+      "notesInFlow": false,
+      "credentials": {
+        "githubApi": {
+          "id": "SQFqwNTIGvl95GKY",
+          "name": "GitHub account 81"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "484261bc-f866-49b4-b649-59a00c4aea64",
+              "leftValue": "={{ $json.body.action ?? '' }}",
+              "rightValue": "opened",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e9712a34-1fc9-479a-8027-96e79535079b",
+      "name": "Filter PR Opened",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\nconst repo_full_name =\n  body.repository?.full_name ||\n  body.pull_request?.base?.repo?.full_name ||\n  'Oleold/ai-course-sandbox';\nconst pr_number = Number(body.number || body.pull_request?.number);\n\nif (!Number.isFinite(pr_number) || pr_number <= 0) {\n  throw new Error(`Cannot determine PR number from pull_request event: ${JSON.stringify(body).slice(0, 300)}`);\n}\n\nreturn [\n  {\n    json: {\n      repo_full_name,\n      pr_number,\n      pr_id: `${repo_full_name}#${pr_number}`,\n      command: 'auto_open',\n      model: 'openai/gpt-5.2',\n    },\n  },\n];"
+      },
+      "id": "efaacffa-d38c-4dae-982f-d56c7a9f4f84",
+      "name": "Normalize PR Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "owner": {
+          "__rl": true,
+          "value": "Oleold",
+          "mode": "list",
+          "cachedResultName": "Oleold",
+          "cachedResultUrl": "https://github.com/Oleold"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "ai-course-sandbox",
+          "mode": "list",
+          "cachedResultName": "ai-course-sandbox",
+          "cachedResultUrl": "https://github.com/Oleold/ai-course-sandbox"
+        },
+        "events": [
+          "issue_comment"
+        ],
+        "options": {}
+      },
+      "id": "e60a62db-de57-4f10-a6e3-9d1812312f2b",
+      "name": "PR Comment Trigger",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        320
+      ],
+      "webhookId": "020a6317-bc84-45b3-89e2-24f650366370",
+      "notesInFlow": false,
+      "credentials": {
+        "githubApi": {
+          "id": "SQFqwNTIGvl95GKY",
+          "name": "GitHub account 81"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c924536a-d5cd-4ed6-a385-41f86e759025",
+              "leftValue": "={{ $json.body.action ?? '' }}",
+              "rightValue": "created",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "11e8dcd0-1d8e-4463-bf1f-607ff9f8249d",
+              "leftValue": "={{ Boolean($json.body.issue && $json.body.issue.pull_request) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f74005b2-27e6-4552-ab66-10c5290ea1a5",
+              "leftValue": "={{ ['/make_ai_review', '/make_other_ai_review'].includes(($json.body.comment?.body || '').trim()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8c0a95e3-4669-4032-b037-367bf4b506ab",
+      "name": "Filter Review Comment",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\nconst rawComment = (body.comment?.body || '').trim();\nconst repo_full_name =\n  body.repository?.full_name ||\n  'Oleold/ai-course-sandbox';\nconst pr_number = Number(body.issue?.number || body.pull_request?.number);\n\nif (!Number.isFinite(pr_number) || pr_number <= 0) {\n  throw new Error(`Cannot determine PR number from issue_comment event: ${JSON.stringify(body).slice(0, 300)}`);\n}\n\nlet command = '';\nlet model = '';\n\nif (rawComment === '/make_ai_review') {\n  command = 'make_ai_review';\n  model = 'openai/gpt-5.2';\n} else if (rawComment === '/make_other_ai_review') {\n  command = 'make_other_ai_review';\n  model = 'deepseek/deepseek-v4-flash-0731';\n} else {\n  throw new Error(`Unexpected review command: ${rawComment}`);\n}\n\nreturn [\n  {\n    json: {\n      repo_full_name,\n      pr_number,\n      pr_id: `${repo_full_name}#${pr_number}`,\n      command,\n      model,\n    },\n  },\n];"
+      },
+      "id": "cfbc0d7c-c531-4dff-919c-7dcdfb46af85",
+      "name": "Normalize Comment Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00c9e749-76aa-4583-9ab8-78215a7155e2",
+              "name": "repo_full_name",
+              "value": "={{ $json.repo_full_name }}",
+              "type": "string"
+            },
+            {
+              "id": "56005204-7608-434a-ad6c-4d386eb31398",
+              "name": "pr_number",
+              "value": "={{ $json.pr_number }}",
+              "type": "number"
+            },
+            {
+              "id": "c63dbfcf-6d52-4c82-becd-22f3dd77146b",
+              "name": "pr_id",
+              "value": "={{ $json.pr_id }}",
+              "type": "string"
+            },
+            {
+              "id": "b66b12d9-fd39-44ce-8b60-7cb0e0ee1aae",
+              "name": "command",
+              "value": "={{ $json.command }}",
+              "type": "string"
+            },
+            {
+              "id": "01731faa-c388-40be-bda6-0b49350bf5e0",
+              "name": "model",
+              "value": "={{ $json.model }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "63d3984e-1955-4e5b-ab5a-2f76d0c5022e",
+      "name": "Normalize PR Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "xEgMaBq51qB9qXeB",
+          "mode": "list",
+          "cachedResultName": "reviewed_prs",
+          "cachedResultUrl": "/projects/OHTQ5tKbsnfSvCqH/datatables/xEgMaBq51qB9qXeB"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "pr_id",
+              "keyValue": "={{ $json.pr_id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "29c9a8b8-5558-4c2a-a56a-e2beb3699ef7",
+      "name": "Check PR Already Reviewed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        192
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f5275bb3-e258-4f99-9436-8d32b5254377",
+              "leftValue": "={{ $json.pr_id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b58759e9-d3a1-481a-afa7-7a4d116cd64f",
+      "name": "Already Reviewed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        192
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6f3db00b-05a7-47d4-92e5-90e821c8253b",
+      "name": "Skip (Already Reviewed)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $('Normalize PR Context').first().json.repo_full_name }}/pulls/{{ $('Normalize PR Context').first().json.pr_number }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "774e3179-0cae-4dc0-b108-35713e878fff",
+      "name": "Get PR Metadata",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        240
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "lKtCIJqiW7lHUiTX",
+          "name": "Bearer Auth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $('Normalize PR Context').first().json.repo_full_name }}/pulls/{{ $('Normalize PR Context').first().json.pr_number }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.v3.diff"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "9cccd878-8c01-4983-875a-c663d5a9b081",
+      "name": "Get PR Diff",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        240
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "lKtCIJqiW7lHUiTX",
+          "name": "Bearer Auth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Normalize PR Context').first().json;\nconst prMeta = $('Get PR Metadata').first().json;\nconst commit_id = prMeta?.head?.sha;\n\nif (!commit_id) {\n  throw new Error('Missing head.sha in PR metadata response');\n}\n\nconst rawItem = $input.first().json;\nconst rawDiff =\n  typeof rawItem.data === 'string'\n    ? rawItem.data\n    : typeof rawItem.body === 'string'\n      ? rawItem.body\n      : typeof rawItem === 'string'\n        ? rawItem\n        : '';\n\nfunction cleanDiffPath(p) {\n  if (!p) return '';\n  let s = p.trim();\n  if (s.startsWith('\"') && s.endsWith('\"')) {\n    s = s.slice(1, -1).replace(/\\\\\"/g, '\"').replace(/\\\\\\\\/g, '\\\\');\n  }\n  s = s.split('\\t')[0].trim();\n  if (s === '/dev/null') return '/dev/null';\n  if (s.startsWith('a/') || s.startsWith('b/')) {\n    return s.slice(2);\n  }\n  return s;\n}\n\nconst hunks = [];\nconst lines = rawDiff.replace(/\\r\\n/g, '\\n').replace(/\\n$/, '').split('\\n');\n\nlet inFile = false;\nlet isBinary = false;\nlet oldPath = '';\nlet newPath = '';\nlet renameTo = '';\nlet currentHunk = null;\nlet oldLine = 0;\nlet newLine = 0;\nlet oldRemaining = 0;\nlet newRemaining = 0;\n\nfunction flushHunk() {\n  if (!currentHunk) return;\n\n  const isDeletedFile = newPath === '/dev/null';\n  const filePath = !isDeletedFile\n    ? (newPath || renameTo || oldPath)\n    : (oldPath || renameTo);\n\n  const isDeletedOnly =\n    currentHunk.added_lines.length === 0 && currentHunk.deleted_lines.length > 0;\n\n  let preferred_side = 'RIGHT';\n  let default_line = null;\n\n  if (isDeletedFile || (isDeletedOnly && currentHunk.valid_right_lines.length === 0)) {\n    preferred_side = 'LEFT';\n    default_line = currentHunk.deleted_lines[0] ?? currentHunk.valid_left_lines[0] ?? null;\n  } else if (isDeletedOnly && currentHunk.deleted_lines.length > 0) {\n    // Deletion-only hunk inside a modified file: LEFT points directly at the deleted line.\n    preferred_side = 'LEFT';\n    default_line = currentHunk.deleted_lines[0];\n  } else if (currentHunk.added_lines.length > 0) {\n    preferred_side = 'RIGHT';\n    default_line = currentHunk.added_lines[0];\n  } else if (currentHunk.valid_right_lines.length > 0) {\n    preferred_side = 'RIGHT';\n    default_line = currentHunk.valid_right_lines[0];\n  } else if (currentHunk.valid_left_lines.length > 0) {\n    preferred_side = 'LEFT';\n    default_line = currentHunk.valid_left_lines[0];\n  }\n\n  if (filePath && default_line !== null && !isBinary) {\n    const hunk_id = `H${hunks.length + 1}`;\n    hunks.push({\n      hunk_id,\n      path: filePath,\n      header: currentHunk.header,\n      is_deleted_file: isDeletedFile,\n      is_deleted_only: isDeletedOnly,\n      preferred_side,\n      default_line,\n      valid_right_lines: currentHunk.valid_right_lines,\n      added_lines: currentHunk.added_lines,\n      valid_left_lines: currentHunk.valid_left_lines,\n      deleted_lines: currentHunk.deleted_lines,\n      text: currentHunk.raw_lines.join('\\n'),\n      annotated_text: currentHunk.annotated_lines.join('\\n'),\n    });\n  }\n\n  currentHunk = null;\n}\n\nfor (const line of lines) {\n  if (line.startsWith('diff --git ')) {\n    flushHunk();\n    inFile = true;\n    isBinary = false;\n    oldPath = '';\n    newPath = '';\n    renameTo = '';\n\n    // Fallback path extraction from header: diff --git a/foo b/bar\n    const m = line.match(/^diff --git (?:\"a\\/(.+?)\"|a\\/(.+?)) (?:\"b\\/(.+?)\"|b\\/(.+?))$/);\n    if (m) {\n      oldPath = m[1] || m[2] || '';\n      newPath = m[3] || m[4] || '';\n    }\n    continue;\n  }\n\n  if (!inFile) continue;\n\n  if (line.startsWith('Binary files ') && line.endsWith(' differ')) {\n    isBinary = true;\n    currentHunk = null;\n    continue;\n  }\n\n  if (!currentHunk) {\n    if (line.startsWith('rename to ')) {\n      renameTo = cleanDiffPath(line.slice('rename to '.length));\n      continue;\n    }\n    if (line.startsWith('--- ')) {\n      oldPath = cleanDiffPath(line.slice(4));\n      continue;\n    }\n    if (line.startsWith('+++ ')) {\n      newPath = cleanDiffPath(line.slice(4));\n      continue;\n    }\n  }\n\n  const hunkHeaderMatch = line.match(/^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@(.*)$/);\n  if (hunkHeaderMatch) {\n    flushHunk();\n    oldLine = parseInt(hunkHeaderMatch[1], 10);\n    oldRemaining = hunkHeaderMatch[2] !== undefined ? parseInt(hunkHeaderMatch[2], 10) : 1;\n    newLine = parseInt(hunkHeaderMatch[3], 10);\n    newRemaining = hunkHeaderMatch[4] !== undefined ? parseInt(hunkHeaderMatch[4], 10) : 1;\n    currentHunk = {\n      header: line,\n      valid_right_lines: [],\n      added_lines: [],\n      valid_left_lines: [],\n      deleted_lines: [],\n      raw_lines: [line],\n      annotated_lines: [line],\n    };\n    continue;\n  }\n\n  if (!currentHunk) continue;\n\n  if (line.startsWith('\\\\ No newline at end of file')) {\n    currentHunk.raw_lines.push(line);\n    continue;\n  }\n\n  if (oldRemaining <= 0 && newRemaining <= 0) {\n    continue;\n  }\n\n  if (line.startsWith('+') && !line.startsWith('+++')) {\n    currentHunk.valid_right_lines.push(newLine);\n    currentHunk.added_lines.push(newLine);\n    currentHunk.raw_lines.push(line);\n    currentHunk.annotated_lines.push(`[R:${newLine}] ${line}`);\n    newLine += 1;\n    newRemaining -= 1;\n  } else if (line.startsWith('-') && !line.startsWith('---')) {\n    currentHunk.valid_left_lines.push(oldLine);\n    currentHunk.deleted_lines.push(oldLine);\n    currentHunk.raw_lines.push(line);\n    currentHunk.annotated_lines.push(`[L:${oldLine}] ${line}`);\n    oldLine += 1;\n    oldRemaining -= 1;\n  } else if (line.startsWith(' ') || (line === '' && oldRemaining > 0 && newRemaining > 0)) {\n    currentHunk.valid_right_lines.push(newLine);\n    currentHunk.valid_left_lines.push(oldLine);\n    currentHunk.raw_lines.push(line);\n    currentHunk.annotated_lines.push(`[L:${oldLine} R:${newLine}] ${line}`);\n    oldLine += 1;\n    newLine += 1;\n    oldRemaining -= 1;\n    newRemaining -= 1;\n  }\n}\n\nflushHunk();\n\nconst hunks_prompt_text = hunks\n  .map((h) => {\n    const rightInfo = h.valid_right_lines.length\n      ? h.valid_right_lines.join(', ')\n      : '(нет)';\n    const addedInfo = h.added_lines.length\n      ? h.added_lines.join(', ')\n      : '(нет)';\n    const leftInfo = h.valid_left_lines.length\n      ? h.valid_left_lines.join(', ')\n      : '(нет)';\n    const deletedInfo = h.deleted_lines.length\n      ? h.deleted_lines.join(', ')\n      : '(нет)';\n\n    return [\n      `### ${h.hunk_id} | file: ${h.path} | preferred_side: ${h.preferred_side}${h.is_deleted_only ? ' | deletion_only: true' : ''}`,\n      `valid_right_lines: [${rightInfo}] | added_lines: [${addedInfo}]`,\n      `valid_left_lines: [${leftInfo}] | deleted_lines: [${deletedInfo}]`,\n      '```diff',\n      h.annotated_text,\n      '```',\n    ].join('\\n');\n  })\n  .join('\\n\\n');\n\nreturn [\n  {\n    json: {\n      repo_full_name: ctx.repo_full_name,\n      pr_number: ctx.pr_number,\n      pr_id: ctx.pr_id,\n      command: ctx.command,\n      model: ctx.model,\n      commit_id,\n      hunks_count: hunks.length,\n      hunks,\n      hunks_prompt_text,\n    },\n  },\n];"
+      },
+      "id": "7922e987-eaeb-431f-87fc-95bcf465b023",
+      "name": "Parse Unified Diff",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "41769558-a1f4-47f0-acc5-3e86aefb3d1d",
+              "leftValue": "={{ $json.hunks_count ?? 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4c147d0d-fcf1-4954-8e1f-d95a694804d6",
+      "name": "Has Code Hunks?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "608dd6cf-dfdc-40e8-8bf2-d257b748ac23",
+      "name": "Skip (No Code Hunks)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f4103033-fc37-4132-b39f-1c3d56098a8b",
+              "leftValue": "={{ $json.command ?? '' }}",
+              "rightValue": "make_other_ai_review",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "28700103-0535-46b3-8c8b-e58696d1427a",
+      "name": "Use Other Model?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Сделай code review PR {{ $json.repo_full_name }}#{{ $json.pr_number }}.\nВсего блоков кода (hunks): {{ $json.hunks_count }}.\nВерни минимум по одному комментарию на каждый hunk (H1..H{{ $json.hunks_count }}) строго в JSON-формате.\n\n{{ $json.hunks_prompt_text }}",
+        "options": {
+          "systemMessage": "You are a senior software engineer performing a precise pull request code review. Analyze ONLY the changed code in the provided diff hunks for bugs, security issues, regressions, performance issues, and violations of best practices.\n\nRespond with STRICT JSON ONLY (no markdown code fences, no prose before or after JSON) matching this exact schema:\n{\n  \"summary\": \"Короткая сводка по PR (2-4 предложения на русском языке)\",\n  \"comments\": [\n    {\n      \"hunk_id\": \"H1\",\n      \"path\": \"path/to/file.py\",\n      \"line\": 12,\n      \"side\": \"RIGHT\",\n      \"body\": \"Конкретное замечание и пример/рекомендация исправления на русском языке\"\n    }\n  ]\n}\n\nRules:\n1. Produce AT LEAST ONE comment for EVERY hunk (H1..Hn) listed in the input.\n2. Copy hunk_id and path EXACTLY as provided in the hunk header.\n3. If side is RIGHT, line MUST be one of that hunk's valid_right_lines (prefer added_lines).\n4. If side is LEFT, line MUST be one of that hunk's valid_left_lines (prefer deleted_lines).\n5. For deletion-only hunks (deletion_only: true), use side: LEFT with a line from deleted_lines (or side: RIGHT with a context line from valid_right_lines if deleted_lines is empty).\n6. Never invent line numbers outside the provided lists. Use [R:num] and [L:num] markers directly.\n7. If a hunk has no severe bugs, leave a concise constructive observation or note on edge cases/tests."
+        }
+      },
+      "id": "0f039a00-a687-4f35-9f22-8b261fef3b8c",
+      "name": "Code Review Agent (Other)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        2688,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "deepseek/deepseek-v4-flash-0731",
+          "mode": "list",
+          "cachedResultName": "deepseek/deepseek-v4-flash-0731"
+        },
+        "options": {}
+      },
+      "id": "5fcc2a98-2816-4573-bbc9-4c339a5b7d0d",
+      "name": "OpenAI Chat Model (Other)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2688,
+        208
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "3sjCZLuPgC6BhBCo",
+          "name": "OpenAI account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Сделай code review PR {{ $json.repo_full_name }}#{{ $json.pr_number }}.\nВсего блоков кода (hunks): {{ $json.hunks_count }}.\nВерни минимум по одному комментарию на каждый hunk (H1..H{{ $json.hunks_count }}) строго в JSON-формате.\n\n{{ $json.hunks_prompt_text }}",
+        "options": {
+          "systemMessage": "You are a senior software engineer performing a precise pull request code review. Analyze ONLY the changed code in the provided diff hunks for bugs, security issues, regressions, performance issues, and violations of best practices.\n\nRespond with STRICT JSON ONLY (no markdown code fences, no prose before or after JSON) matching this exact schema:\n{\n  \"summary\": \"Короткая сводка по PR (2-4 предложения на русском языке)\",\n  \"comments\": [\n    {\n      \"hunk_id\": \"H1\",\n      \"path\": \"path/to/file.py\",\n      \"line\": 12,\n      \"side\": \"RIGHT\",\n      \"body\": \"Конкретное замечание и пример/рекомендация исправления на русском языке\"\n    }\n  ]\n}\n\nRules:\n1. Produce AT LEAST ONE comment for EVERY hunk (H1..Hn) listed in the input.\n2. Copy hunk_id and path EXACTLY as provided in the hunk header.\n3. If side is RIGHT, line MUST be one of that hunk's valid_right_lines (prefer added_lines).\n4. If side is LEFT, line MUST be one of that hunk's valid_left_lines (prefer deleted_lines).\n5. For deletion-only hunks (deletion_only: true), use side: LEFT with a line from deleted_lines (or side: RIGHT with a context line from valid_right_lines if deleted_lines is empty).\n6. Never invent line numbers outside the provided lists. Use [R:num] and [L:num] markers directly.\n7. If a hunk has no severe bugs, leave a concise constructive observation or note on edge cases/tests."
+        }
+      },
+      "id": "b9c768f3-ab02-440f-8f65-c99130c70e39",
+      "name": "Code Review Agent (GPT-5.2)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        2688,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-5.2",
+          "mode": "list",
+          "cachedResultName": "openai/gpt-5.2"
+        },
+        "options": {}
+      },
+      "id": "a9327ca8-2651-4df8-9af6-c90349ba8a35",
+      "name": "OpenAI Chat Model (GPT-5.2)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2688,
+        544
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "3sjCZLuPgC6BhBCo",
+          "name": "OpenAI account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Normalize PR Context').first().json;\nconst parsedDiff = $('Parse Unified Diff').first().json;\nconst hunks = Array.isArray(parsedDiff.hunks) ? parsedDiff.hunks : [];\n\nconst agentOut = $input.first().json;\nlet rawText = '';\nif (typeof agentOut.output === 'string') {\n  rawText = agentOut.output;\n} else if (typeof agentOut.text === 'string') {\n  rawText = agentOut.text;\n} else if (agentOut.output && typeof agentOut.output === 'object') {\n  rawText = JSON.stringify(agentOut.output);\n} else {\n  rawText = JSON.stringify(agentOut);\n}\n\nfunction stripMarkdownFences(str) {\n  let s = (str || '').trim();\n  const fenced = s.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n  if (fenced) {\n    s = fenced[1].trim();\n  }\n  return s;\n}\n\nfunction extractJson(str) {\n  const cleaned = stripMarkdownFences(str);\n  try {\n    return JSON.parse(cleaned);\n  } catch (_) {\n    const firstObj = cleaned.indexOf('{');\n    const lastObj = cleaned.lastIndexOf('}');\n    if (firstObj !== -1 && lastObj > firstObj) {\n      try {\n        return JSON.parse(cleaned.slice(firstObj, lastObj + 1));\n      } catch (__) {}\n    }\n    const firstArr = cleaned.indexOf('[');\n    const lastArr = cleaned.lastIndexOf(']');\n    if (firstArr !== -1 && lastArr > firstArr) {\n      try {\n        return JSON.parse(cleaned.slice(firstArr, lastArr + 1));\n      } catch (__) {}\n    }\n  }\n  return null;\n}\n\nfunction normalizePath(p) {\n  if (!p || typeof p !== 'string') return '';\n  let s = p.trim();\n  if (s.startsWith('a/') || s.startsWith('b/') || s.startsWith('./')) {\n    s = s.slice(2);\n  }\n  return s;\n}\n\nfunction pickNearest(target, candidates) {\n  if (!Array.isArray(candidates) || candidates.length === 0) return null;\n  if (!Number.isFinite(target)) return candidates[0];\n  let best = candidates[0];\n  let bestDist = Math.abs(best - target);\n  for (const c of candidates) {\n    const d = Math.abs(c - target);\n    if (d < bestDist) {\n      best = c;\n      bestDist = d;\n    }\n  }\n  return best;\n}\n\nconst parsed = extractJson(rawText);\nlet summary = '';\nlet rawComments = [];\n\nif (Array.isArray(parsed)) {\n  rawComments = parsed;\n  summary = 'Автоматическое ревью выполнено по всем изменённым блокам кода (см. точечные комментарии ниже).';\n} else if (parsed && typeof parsed === 'object') {\n  summary = typeof parsed.summary === 'string' && parsed.summary.trim()\n    ? parsed.summary.trim()\n    : 'Автоматическое ревью выполнено по всем изменённым блокам кода (см. точечные комментарии ниже).';\n  if (Array.isArray(parsed.comments)) {\n    rawComments = parsed.comments;\n  }\n} else {\n  summary = 'Не удалось строго распарсить JSON-ответ модели; сформированы резервные комментарии по изменённым блокам кода.';\n}\n\nconst hunksById = new Map();\nconst hunksByPath = new Map();\nfor (const h of hunks) {\n  hunksById.set(h.hunk_id, h);\n  if (!hunksByPath.has(h.path)) {\n    hunksByPath.set(h.path, []);\n  }\n  hunksByPath.get(h.path).push(h);\n}\n\nfunction findMatchingHunk(item) {\n  if (item.hunk_id && hunksById.has(item.hunk_id)) {\n    return hunksById.get(item.hunk_id);\n  }\n  const path = normalizePath(item.path);\n  const candidates = hunksByPath.get(path);\n  if (!candidates || candidates.length === 0) return null;\n  if (candidates.length === 1) return candidates[0];\n\n  const reqLine = Number(item.line);\n  const reqSide = String(item.side || '').toUpperCase();\n\n  // Exact containment check first\n  for (const h of candidates) {\n    const list = reqSide === 'LEFT' ? h.valid_left_lines : h.valid_right_lines;\n    if (Number.isFinite(reqLine) && list.includes(reqLine)) return h;\n  }\n  for (const h of candidates) {\n    if (Number.isFinite(reqLine) && (h.valid_right_lines.includes(reqLine) || h.valid_left_lines.includes(reqLine))) {\n      return h;\n    }\n  }\n\n  // Otherwise pick the hunk with closest line number\n  let best = candidates[0];\n  let bestDist = Infinity;\n  for (const h of candidates) {\n    const pool = [...h.valid_right_lines, ...h.valid_left_lines];\n    const nearest = pickNearest(reqLine, pool);\n    if (nearest === null) continue;\n    const dist = Number.isFinite(reqLine) ? Math.abs(nearest - reqLine) : 0;\n    if (dist < bestDist) {\n      bestDist = dist;\n      best = h;\n    }\n  }\n  return best;\n}\n\nconst coveredHunks = new Set();\nconst seenKeys = new Set();\nconst validComments = [];\n\nfor (const item of rawComments) {\n  if (!item || typeof item !== 'object') continue;\n  const commentBody = typeof item.body === 'string' ? item.body.trim() : '';\n  if (!commentBody) continue;\n\n  const hunk = findMatchingHunk(item);\n  if (!hunk) continue;\n\n  let side = String(item.side || hunk.preferred_side || 'RIGHT').toUpperCase();\n  if (side !== 'LEFT' && side !== 'RIGHT') {\n    side = hunk.preferred_side || 'RIGHT';\n  }\n\n  let reqLine = Number(item.line);\n  let validLines = side === 'LEFT' ? hunk.valid_left_lines : hunk.valid_right_lines;\n  let preferredLines = side === 'LEFT' ? hunk.deleted_lines : hunk.added_lines;\n\n  // Flip side if the requested side has no valid lines in this hunk\n  if (!validLines || validLines.length === 0) {\n    const altSide = side === 'LEFT' ? 'RIGHT' : 'LEFT';\n    const altValid = altSide === 'LEFT' ? hunk.valid_left_lines : hunk.valid_right_lines;\n    if (altValid && altValid.length > 0) {\n      side = altSide;\n      validLines = altValid;\n      preferredLines = side === 'LEFT' ? hunk.deleted_lines : hunk.added_lines;\n    } else {\n      continue;\n    }\n  }\n\n  let finalLine;\n  if (Number.isInteger(reqLine) && validLines.includes(reqLine)) {\n    finalLine = reqLine;\n  } else if (preferredLines && preferredLines.length > 0) {\n    finalLine = pickNearest(reqLine, preferredLines);\n  } else {\n    finalLine = pickNearest(reqLine, validLines);\n  }\n\n  if (!Number.isInteger(finalLine) || finalLine <= 0) continue;\n\n  const dedupKey = `${hunk.path}|${side}|${finalLine}|${commentBody}`;\n  if (seenKeys.has(dedupKey)) continue;\n  seenKeys.add(dedupKey);\n\n  coveredHunks.add(hunk.hunk_id);\n  validComments.push({\n    path: hunk.path,\n    line: finalLine,\n    side,\n    body: commentBody,\n  });\n}\n\n// Guarantee at least one comment per hunk\nfor (const h of hunks) {\n  if (coveredHunks.has(h.hunk_id)) continue;\n\n  const side = h.preferred_side || (h.valid_right_lines.length ? 'RIGHT' : 'LEFT');\n  const pool = side === 'LEFT'\n    ? (h.deleted_lines.length ? h.deleted_lines : h.valid_left_lines)\n    : (h.added_lines.length ? h.added_lines : h.valid_right_lines);\n  const line = pool.length ? pool[0] : h.default_line;\n\n  if (!Number.isInteger(line) || line <= 0) continue;\n\n  coveredHunks.add(h.hunk_id);\n  validComments.push({\n    path: h.path,\n    line,\n    side,\n    body: h.is_deleted_only\n      ? `(${h.hunk_id}) В этом блоке удалены строки кода — проверьте, что удаления не нарушают зависимости, контракты и тесты.`\n      : `(${h.hunk_id}) Критичных проблем в этом блоке модель не выделила; рекомендуется проверить граничные случаи и покрытие тестами.`,\n  });\n}\n\nconst reviewBody = [\n  `### AI Code Review (\\`${ctx.model}\\`)`,\n  '',\n  summary,\n  '',\n  `_Команда: \\`${ctx.command}\\` | Hunks: ${hunks.length} | Комментариев: ${validComments.length}_`,\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      repo_full_name: ctx.repo_full_name,\n      pr_number: ctx.pr_number,\n      pr_id: ctx.pr_id,\n      command: ctx.command,\n      model: ctx.model,\n      commit_id: parsedDiff.commit_id,\n      event: 'COMMENT',\n      body: reviewBody,\n      comments: validComments,\n      reviewed_at: new Date().toISOString(),\n    },\n  },\n];"
+      },
+      "id": "5151e117-7c94-4b8a-b8e7-46149c97fc44",
+      "name": "Parse & Validate Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3024,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $json.repo_full_name }}/pulls/{{ $json.pr_number }}/reviews",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ commit_id: $json.commit_id, event: $json.event, body: $json.body, comments: $json.comments }) }}",
+        "options": {}
+      },
+      "id": "e519ba81-4b2d-4964-b7db-d9fb18d3ecf6",
+      "name": "Publish PR Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3280,
+        208
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "lKtCIJqiW7lHUiTX",
+          "name": "Bearer Auth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "xEgMaBq51qB9qXeB",
+          "mode": "list",
+          "cachedResultName": "reviewed_prs",
+          "cachedResultUrl": "/projects/OHTQ5tKbsnfSvCqH/datatables/xEgMaBq51qB9qXeB"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pr_id": "={{ $('Normalize PR Context').first().json.pr_id }}",
+            "pr_number": "={{ $('Normalize PR Context').first().json.pr_number }}",
+            "repo": "={{ $('Normalize PR Context').first().json.repo_full_name }}",
+            "model": "={{ $('Normalize PR Context').first().json.model }}",
+            "reviewed_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "pr_id",
+              "displayName": "pr_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pr_number",
+              "displayName": "pr_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "repo",
+              "displayName": "repo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reviewed_at",
+              "displayName": "reviewed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6cf4d119-c65d-460e-bd9a-9cbcd4965360",
+      "name": "Save Reviewed PR",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3552,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "Oleold",
+          "mode": "list",
+          "cachedResultName": "Oleold",
+          "cachedResultUrl": "https://github.com/Oleold"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "ai-course-sandbox",
+          "mode": "list",
+          "cachedResultName": "ai-course-sandbox",
+          "cachedResultUrl": "https://github.com/Oleold/ai-course-sandbox"
+        },
+        "issueNumber": "={{ $('Normalize PR Context').first().json.pr_number }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "ReviewedByAI"
+            }
+          ]
+        }
+      },
+      "id": "9bd4f568-a6fd-4c77-ba0e-60df243dbe2a",
+      "name": "Add Label to PR",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        3808,
+        208
+      ],
+      "webhookId": "2041918c-35bc-445c-af05-f54a7f4da483",
+      "credentials": {
+        "githubApi": {
+          "id": "SQFqwNTIGvl95GKY",
+          "name": "GitHub account 81"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "PR Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter PR Opened",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter PR Opened": {
+      "main": [
+        [
+          {
+            "node": "Normalize PR Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize PR Event": {
+      "main": [
+        [
+          {
+            "node": "Normalize PR Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR Comment Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter Review Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Review Comment": {
+      "main": [
+        [
+          {
+            "node": "Normalize Comment Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Comment Event": {
+      "main": [
+        [
+          {
+            "node": "Normalize PR Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize PR Context": {
+      "main": [
+        [
+          {
+            "node": "Check PR Already Reviewed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check PR Already Reviewed": {
+      "main": [
+        [
+          {
+            "node": "Already Reviewed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Reviewed?": {
+      "main": [
+        [
+          {
+            "node": "Skip (Already Reviewed)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get PR Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get PR Metadata": {
+      "main": [
+        [
+          {
+            "node": "Get PR Diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get PR Diff": {
+      "main": [
+        [
+          {
+            "node": "Parse Unified Diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Unified Diff": {
+      "main": [
+        [
+          {
+            "node": "Has Code Hunks?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Code Hunks?": {
+      "main": [
+        [
+          {
+            "node": "Use Other Model?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip (No Code Hunks)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Other Model?": {
+      "main": [
+        [
+          {
+            "node": "Code Review Agent (Other)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code Review Agent (GPT-5.2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model (Other)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Code Review Agent (Other)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model (GPT-5.2)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Code Review Agent (GPT-5.2)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Review Agent (Other)": {
+      "main": [
+        [
+          {
+            "node": "Parse & Validate Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Review Agent (GPT-5.2)": {
+      "main": [
+        [
+          {
+            "node": "Parse & Validate Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Validate Review": {
+      "main": [
+        [
+          {
+            "node": "Publish PR Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish PR Review": {
+      "main": [
+        [
+          {
+            "node": "Save Reviewed PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Reviewed PR": {
+      "main": [
+        [
+          {
+            "node": "Add Label to PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7e9daf66-d065-4fa2-9a02-916e138f88fa",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "68dbbb4e8fa686c3fd4e9982ade6836edb66976f207553e7ac22df961581c78c"
+  },
+  "nodeGroups": [],
+  "id": "iSm8sbDc7owQfbMj",
+  "tags": []
+}
