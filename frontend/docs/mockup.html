@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Макет — Классификатор GitHub Issues (Практика 8)</title>
+    <style>
+      :root {
+        --color-primary: #1677ff;
+        --color-primary-hover: #4096ff;
+        --color-bg-layout: #f5f7fa;
+        --color-bg-surface: #ffffff;
+        --color-border: #d9d9d9;
+        --color-border-subtle: #f0f0f0;
+        --color-text: rgba(0, 0, 0, 0.88);
+        --color-text-secondary: rgba(0, 0, 0, 0.65);
+        --color-text-tertiary: rgba(0, 0, 0, 0.45);
+        --color-success-bg: #f6ffed;
+        --color-success-border: #b7eb8f;
+        --color-success-text: #389e0d;
+        --color-error-bg: #fff2f0;
+        --color-error-border: #ffccc7;
+        --color-error-text: #cf1322;
+        --color-info-bg: #e6f4ff;
+        --color-info-border: #91caff;
+        --color-info-text: #0958d9;
+        --color-warning-bg: #fff7e6;
+        --color-warning-border: #ffd591;
+        --color-warning-text: #d46b08;
+        --radius: 10px;
+        --radius-sm: 6px;
+        --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.04);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;
+        color: var(--color-text);
+        background: var(--color-bg-layout);
+        line-height: 1.5715;
+      }
+
+      .mockup-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: #001529;
+        color: #fff;
+        padding: 12px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .mockup-toolbar-title {
+        font-size: 13px;
+        font-weight: 600;
+        opacity: 0.9;
+      }
+
+      .state-switcher {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .state-btn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: transparent;
+        color: rgba(255, 255, 255, 0.85);
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .state-btn:hover {
+        border-color: #fff;
+        color: #fff;
+      }
+
+      .state-btn.active {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: #fff;
+        font-weight: 500;
+      }
+
+      .state-btn:focus-visible,
+      .btn:focus-visible,
+      .input:focus-visible,
+      .textarea:focus-visible,
+      .history-item:focus-visible,
+      .modal-close:focus-visible {
+        outline: 3px solid rgba(22, 119, 255, 0.45);
+        outline-offset: 2px;
+      }
+
+      .layout-header {
+        background: var(--color-bg-surface);
+        border-bottom: 1px solid var(--color-border-subtle);
+        padding: 16px 24px;
+      }
+
+      .header-inner {
+        max-width: 960px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .app-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .app-subtitle {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: var(--color-text-secondary);
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 10px;
+        font-size: 12px;
+        border-radius: 6px;
+        background: var(--color-info-bg);
+        border: 1px solid var(--color-info-border);
+        color: var(--color-info-text);
+      }
+
+      .layout-content {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .card {
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+      }
+
+      .card-header {
+        padding: 14px 24px;
+        border-bottom: 1px solid var(--color-border-subtle);
+        font-size: 16px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .card-body {
+        padding: 24px;
+      }
+
+      .form-item {
+        margin-bottom: 18px;
+      }
+
+      .form-label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .form-label .req {
+        color: #ff4d4f;
+        margin-right: 4px;
+      }
+
+      .input,
+      .textarea {
+        width: 100%;
+        padding: 8px 12px;
+        font-family: inherit;
+        font-size: 14px;
+        color: var(--color-text);
+        background: #fff;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+
+      .textarea {
+        min-height: 96px;
+        resize: vertical;
+      }
+
+      .input:hover,
+      .textarea:hover {
+        border-color: var(--color-primary-hover);
+      }
+
+      .btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 8px 18px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        border-radius: var(--radius);
+        border: 1px solid var(--color-border);
+        background: #fff;
+        color: var(--color-text);
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .btn-primary {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: #fff;
+      }
+
+      .btn-primary:hover {
+        background: var(--color-primary-hover);
+        border-color: var(--color-primary-hover);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
+      .btn-link {
+        border-color: transparent;
+        background: transparent;
+        color: var(--color-primary);
+        padding: 4px 8px;
+      }
+
+      .btn-sm {
+        padding: 4px 12px;
+        font-size: 13px;
+      }
+
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      .spinner-blue {
+        width: 24px;
+        height: 24px;
+        border: 3px solid rgba(22, 119, 255, 0.2);
+        border-top-color: var(--color-primary);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .alert {
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        border: 1px solid;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: 14px;
+      }
+
+      .alert-info {
+        background: var(--color-info-bg);
+        border-color: var(--color-info-border);
+        color: var(--color-text);
+      }
+
+      .alert-success {
+        background: var(--color-success-bg);
+        border-color: var(--color-success-border);
+        color: var(--color-text);
+      }
+
+      .alert-error {
+        background: var(--color-error-bg);
+        border-color: var(--color-error-border);
+        color: var(--color-text);
+      }
+
+      .alert-title {
+        font-weight: 600;
+        margin-bottom: 2px;
+      }
+
+      .alert-desc {
+        font-size: 13px;
+        color: var(--color-text-secondary);
+      }
+
+      .empty {
+        text-align: center;
+        padding: 36px 16px;
+        color: var(--color-text-tertiary);
+      }
+
+      .empty-icon {
+        width: 56px;
+        height: 40px;
+        margin: 0 auto 10px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        background: #fafafa;
+        position: relative;
+      }
+
+      .empty-icon::after {
+        content: '';
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        top: 16px;
+        height: 6px;
+        border-radius: 3px;
+        background: #e6e6e6;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 10px;
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        font-weight: 600;
+        border: 1px solid;
+      }
+
+      .tag-bug {
+        color: #cf1322;
+        background: #fff1f0;
+        border-color: #ffa39e;
+      }
+
+      .tag-task {
+        color: #0958d9;
+        background: #e6f4ff;
+        border-color: #91caff;
+      }
+
+      .tag-feature {
+        color: #389e0d;
+        background: #f6ffed;
+        border-color: #b7eb8f;
+      }
+
+      .tag-unknown {
+        color: #d46b08;
+        background: #fff7e6;
+        border-color: #ffd591;
+      }
+
+      .progress-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 8px;
+      }
+
+      .progress-track {
+        flex: 1;
+        height: 10px;
+        background: #f0f0f0;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: var(--color-primary);
+        border-radius: 999px;
+      }
+
+      .history-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .history-item {
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--color-border-subtle);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+
+      .history-item:last-child {
+        border-bottom: none;
+      }
+
+      .history-item:hover {
+        background: #fafafa;
+      }
+
+      .history-meta {
+        font-size: 12px;
+        color: var(--color-text-tertiary);
+        margin-top: 4px;
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 100;
+      }
+
+      .modal {
+        width: 100%;
+        max-width: 560px;
+        background: #fff;
+        border-radius: var(--radius);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+        overflow: hidden;
+      }
+
+      .modal-header {
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--color-border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .modal-close {
+        border: none;
+        background: transparent;
+        font-size: 20px;
+        color: var(--color-text-tertiary);
+        cursor: pointer;
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+
+      .modal-body {
+        padding: 20px 24px;
+      }
+
+      .modal-footer {
+        padding: 12px 24px;
+        border-top: 1px solid var(--color-border-subtle);
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .detail-label {
+        font-size: 12px;
+        color: var(--color-text-tertiary);
+        margin-top: 12px;
+      }
+
+      .detail-value {
+        margin-top: 4px;
+        font-size: 14px;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .loading-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 20px 0 6px;
+        color: var(--color-text-secondary);
+      }
+
+      @media (max-width: 480px) {
+        .card-body,
+        .card-header {
+          padding: 16px;
+        }
+        .layout-header {
+          padding: 12px 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-toolbar">
+      <div class="mockup-toolbar-title">Макет Практики 8 — переключатель состояний UI</div>
+      <div class="state-switcher" role="tablist" aria-label="Состояния интерфейса">
+        <button class="state-btn active" data-state="empty" type="button">Исходный / пусто</button>
+        <button class="state-btn" data-state="input" type="button">Ввод данных</button>
+        <button class="state-btn" data-state="loading" type="button">Загрузка</button>
+        <button class="state-btn" data-state="success" type="button">Успех</button>
+        <button class="state-btn" data-state="error" type="button">Ошибка</button>
+      </div>
+    </div>
+
+    <header class="layout-header">
+      <div class="header-inner">
+        <div>
+          <h1 class="app-title">Классификатор GitHub Issues</h1>
+          <p class="app-subtitle">Веб-интерфейс поверх API-сценария n8n (Практика 8)</p>
+        </div>
+        <span class="badge">Ant Design • #1677ff</span>
+      </div>
+    </header>
+
+    <main class="layout-content">
+      <section class="card" aria-label="Форма отправки Issue">
+        <div class="card-header">Отправить обращение на классификацию</div>
+        <div class="card-body">
+          <div class="form-item">
+            <label class="form-label" for="mock-title"><span class="req">*</span>Заголовок Issue</label>
+            <input
+              id="mock-title"
+              class="input"
+              type="text"
+              placeholder="Например: 500 Internal Server Error при логине с пустым паролем"
+            />
+          </div>
+          <div class="form-item">
+            <label class="form-label" for="mock-body">Описание Issue</label>
+            <textarea
+              id="mock-body"
+              class="textarea"
+              placeholder="Опишите шаги воспроизведения, ожидаемое и фактическое поведение..."
+            ></textarea>
+          </div>
+          <button id="mock-submit" class="btn btn-primary" type="button">Классифицировать</button>
+        </div>
+      </section>
+
+      <div id="state-loading-alert" class="alert alert-info hidden" role="status">
+        <div>
+          <div class="alert-title">Классифицируем обращение...</div>
+          <div class="alert-desc">Запрос отправлен в webhook n8n. Повторная отправка временно заблокирована.</div>
+        </div>
+        <div class="spinner-blue" aria-hidden="true"></div>
+      </div>
+
+      <div id="state-success-alert" class="alert alert-success hidden" role="status">
+        <div>
+          <div class="alert-title">Обращение успешно классифицировано</div>
+          <div class="alert-desc">Результат добавлен в историю проверок ниже.</div>
+        </div>
+      </div>
+
+      <div id="state-error-alert" class="alert alert-error hidden" role="alert">
+        <div>
+          <div class="alert-title">Не удалось классифицировать обращение</div>
+          <div class="alert-desc">Классификатор n8n временно недоступен</div>
+        </div>
+        <button class="btn btn-sm" type="button">Повторить попытку</button>
+      </div>
+
+      <section id="result-card" class="card hidden" aria-label="Последний результат">
+        <div class="card-header">
+          <span>Последний результат</span>
+          <span class="tag tag-bug">bug</span>
+        </div>
+        <div class="card-body">
+          <div style="font-weight: 600; font-size: 16px;">500 Internal Server Error при логине с пустым паролем</div>
+          <div style="font-size: 13px; color: var(--color-text-secondary); margin-top: 6px;">Уверенность классификатора:</div>
+          <div class="progress-row">
+            <div class="progress-track"><div class="progress-fill" style="width: 97%;"></div></div>
+            <strong>97%</strong>
+          </div>
+          <div style="margin-top: 12px; font-size: 12px; color: var(--color-text-tertiary);">
+            Классифицировано: 19.12.2026, 15:10:00
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="История проверок">
+        <div class="card-header">
+          <span>История проверок</span>
+          <span id="history-count" style="font-size: 13px; font-weight: 400; color: var(--color-text-secondary);">0</span>
+        </div>
+        <div class="card-body" id="history-empty">
+          <div class="empty">
+            <div class="empty-icon" aria-hidden="true"></div>
+            <div>Пока нет проверенных обращений</div>
+          </div>
+        </div>
+        <ul id="history-list" class="history-list hidden">
+          <li class="history-item" tabindex="0" data-issue="bug">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="tag tag-bug">bug</span>
+                <strong>500 Internal Server Error при логине с пустым паролем</strong>
+              </div>
+              <div class="history-meta">Уверенность: 97% • 19.12.2026, 15:10:00</div>
+            </div>
+            <button class="btn btn-link btn-sm" type="button">Подробнее</button>
+          </li>
+          <li class="history-item" tabindex="0" data-issue="feature">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="tag tag-feature">feature</span>
+                <strong>Добавить экспорт отчёта в CSV</strong>
+              </div>
+              <div class="history-meta">Уверенность: 94% • 19.12.2026, 15:05:12</div>
+            </div>
+            <button class="btn btn-link btn-sm" type="button">Подробнее</button>
+          </li>
+          <li class="history-item" tabindex="0" data-issue="unknown">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="tag tag-unknown">unknown</span>
+                <strong>Помогите разобраться</strong>
+              </div>
+              <div class="history-meta">Уверенность: 42% • Будет назначен лейбл needs-triage без комментария</div>
+            </div>
+            <button class="btn btn-link btn-sm" type="button">Подробнее</button>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <div id="details-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal">
+        <div class="modal-header">
+          <span id="modal-title">Детали обращения</span>
+          <button id="modal-close-x" class="modal-close" type="button" aria-label="Закрыть">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="detail-label" style="margin-top: 0;">Заголовок</div>
+          <div id="modal-issue-title" class="detail-value" style="font-weight: 600;"></div>
+          <div class="detail-label">Описание</div>
+          <div id="modal-issue-body" class="detail-value" style="white-space: pre-wrap;"></div>
+          <div class="detail-label">Тип</div>
+          <div id="modal-issue-type" class="detail-value"></div>
+          <div class="detail-label">Уверенность</div>
+          <div id="modal-issue-confidence" class="detail-value"></div>
+          <div class="detail-label">Время классификации</div>
+          <div id="modal-issue-time" class="detail-value"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="modal-close-btn" class="btn btn-primary" type="button">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const sampleIssues = {
+        bug: {
+          title: '500 Internal Server Error при логине с пустым паролем',
+          body: 'При отправке POST /api/login с password="" сервер падает с AttributeError. Ожидается HTTP 400.',
+          type: 'bug',
+          confidence: 97,
+          classifiedAt: '19.12.2026, 15:10:00',
+        },
+        feature: {
+          title: 'Добавить экспорт отчёта в CSV',
+          body: 'Нужна кнопка и эндпоинт GET /reports/export?format=csv для выгрузки таблицы за период.',
+          type: 'feature',
+          confidence: 94,
+          classifiedAt: '19.12.2026, 15:05:12',
+        },
+        unknown: {
+          title: 'Помогите разобраться',
+          body: 'Что-то не так с проектом, ничего не понятно, посмотрите пожалуйста.',
+          type: 'unknown',
+          confidence: 42,
+          classifiedAt: '19.12.2026, 14:58:03',
+        },
+      };
+
+      const titleInput = document.getElementById('mock-title');
+      const bodyInput = document.getElementById('mock-body');
+      const submitBtn = document.getElementById('mock-submit');
+      const loadingAlert = document.getElementById('state-loading-alert');
+      const successAlert = document.getElementById('state-success-alert');
+      const errorAlert = document.getElementById('state-error-alert');
+      const resultCard = document.getElementById('result-card');
+      const historyEmpty = document.getElementById('history-empty');
+      const historyList = document.getElementById('history-list');
+      const historyCount = document.getElementById('history-count');
+      const modal = document.getElementById('details-modal');
+
+      function setState(state) {
+        document.querySelectorAll('.state-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.state === state);
+        });
+
+        loadingAlert.classList.add('hidden');
+        successAlert.classList.add('hidden');
+        errorAlert.classList.add('hidden');
+        resultCard.classList.add('hidden');
+        historyEmpty.classList.remove('hidden');
+        historyList.classList.add('hidden');
+        historyCount.textContent = '0';
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = 'Классифицировать';
+
+        if (state === 'empty') {
+          titleInput.value = '';
+          bodyInput.value = '';
+        } else if (state === 'input') {
+          titleInput.value = '500 Internal Server Error при логине с пустым паролем';
+          bodyInput.value = 'При отправке POST /api/login с password="" сервер падает с AttributeError. Ожидается HTTP 400.';
+        } else if (state === 'loading') {
+          titleInput.value = '500 Internal Server Error при логине с пустым паролем';
+          bodyInput.value = 'При отправке POST /api/login с password="" сервер падает с AttributeError. Ожидается HTTP 400.';
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Классифицируем...';
+          loadingAlert.classList.remove('hidden');
+        } else if (state === 'success') {
+          titleInput.value = '';
+          bodyInput.value = '';
+          successAlert.classList.remove('hidden');
+          resultCard.classList.remove('hidden');
+          historyEmpty.classList.add('hidden');
+          historyList.classList.remove('hidden');
+          historyCount.textContent = '3';
+        } else if (state === 'error') {
+          titleInput.value = '500 Internal Server Error при логине с пустым паролем';
+          bodyInput.value = 'При отправке POST /api/login с password="" сервер падает с AttributeError. Ожидается HTTP 400.';
+          errorAlert.classList.remove('hidden');
+        }
+      }
+
+      document.querySelectorAll('.state-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setState(btn.dataset.state));
+      });
+
+      function openModal(key) {
+        const item = sampleIssues[key];
+        document.getElementById('modal-issue-title').textContent = item.title;
+        document.getElementById('modal-issue-body').textContent = item.body;
+        const extra =
+          item.type === 'unknown'
+            ? ' <span style="font-size:12px;color:#d46b08;margin-left:8px;">Будет назначен лейбл needs-triage без комментария</span>'
+            : '';
+        document.getElementById('modal-issue-type').innerHTML = `<span class="tag tag-${item.type}">${item.type}</span>${extra}`;
+        document.getElementById('modal-issue-confidence').textContent = `${item.confidence}%`;
+        document.getElementById('modal-issue-time').textContent = item.classifiedAt;
+        modal.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        modal.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.history-item').forEach((el) => {
+        el.addEventListener('click', () => openModal(el.dataset.issue));
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openModal(el.dataset.issue);
+          }
+        });
+      });
+
+      document.getElementById('modal-close-x').addEventListener('click', closeModal);
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+      });
+    </script>
+  </body>
+</html>
