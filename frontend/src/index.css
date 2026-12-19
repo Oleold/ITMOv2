@@ -1,0 +1,132 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #f5f7fa;
+  color: rgba(0, 0, 0, 0.88);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-layout {
+  min-height: 100vh;
+}
+
+.app-header {
+  height: auto;
+  min-height: 64px;
+  line-height: 1.4;
+  padding: 14px 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.app-header-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.app-content {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.app-card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.history-item {
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
+  padding-inline: 12px !important;
+}
+
+.history-item:hover {
+  background-color: #fafafa;
+}
+
+/* Явный видимый фокус для клавиатурной навигации */
+:focus-visible {
+  outline: 3px solid rgba(22, 119, 255, 0.55) !important;
+  outline-offset: 2px;
+}
+
+.ant-input:focus-visible,
+.ant-input-outlined:focus-within {
+  outline: 3px solid rgba(22, 119, 255, 0.35);
+  outline-offset: 1px;
+}
+
+.app-alert-action {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.result-title {
+  word-break: break-word;
+}
+
+.modal-body-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-bottom: 0 !important;
+}
+
+.confidence-block {
+  max-width: 420px;
+  width: 100%;
+}
+
+/* Адаптивность для узких экранов (включая 360px) */
+@media (max-width: 480px) {
+  .app-header {
+    padding: 12px 14px;
+  }
+
+  .app-content {
+    padding: 14px 10px 32px;
+  }
+
+  .app-card .ant-card-head {
+    padding-inline: 14px;
+  }
+
+  .app-card .ant-card-body {
+    padding: 14px;
+  }
+
+  .history-item {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 8px;
+    padding-inline: 8px !important;
+  }
+
+  .history-item .ant-list-item-action {
+    margin-inline-start: 0;
+    margin-top: 4px;
+  }
+
+  .app-submit-btn {
+    width: 100%;
+  }
+
+  .ant-alert {
+    padding: 12px;
+  }
+}
