@@ -1,0 +1,151 @@
+{
+  "name": "Practice 7.2 - Sub-workflow: Issue Classifier",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "body",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "b1f2c3d4-1001-4a00-8000-000000000001",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json || {};\nconst title = typeof raw.title === 'string' ? raw.title.trim() : String(raw.title ?? '').trim();\nconst fullBody = typeof raw.body === 'string' ? raw.body.trim() : String(raw.body ?? '').trim();\nconst body = fullBody.length > 6000 ? `${fullBody.slice(0, 6000)}\\n... [truncated]` : fullBody;\n\nreturn [\n  {\n    json: {\n      title: title || '(без заголовка)',\n      body: body || '(без описания)',\n    },\n  },\n];"
+      },
+      "id": "b1f2c3d4-1002-4a00-8000-000000000002",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ты — классификатор GitHub Issues. Определи тип issue и свою уверенность в классификации.\n\nДопустимые значения поля \"type\":\n- \"bug\" — ошибка, падение, исключение, регрессия, некорректная работа существующей функциональности.\n- \"task\" — техническая задача, рефакторинг, обновление зависимостей, документация, CI/CD, тесты, уборка кода.\n- \"feature\" — запрос новой функциональности, нового эндпоинта, улучшения UX или нового поведения продукта.\n- \"unknown\" — слишком расплывчатое, неполное или неоднозначное описание, недостаточно данных для надёжной классификации (в этом случае confidence ОБЯЗАТЕЛЬНО должен быть < 0.8).\n\nТребования к ответу:\n- Верни СТРОГО валидный JSON-объект без markdown-обёртки, без ```json, без пояснений до или после.\n- Ровно два поля: \"type\" (строка из списка выше) и \"confidence\" (число от 0 до 1).\n\nПримеры (few-shot):\n\nПример 1 (bug):\nTitle: 500 Internal Server Error при логине с пустым паролем\nBody: При отправке POST /api/login с password=\"\" сервер падает с AttributeError: 'NoneType' object has no attribute 'strip'. Ожидается HTTP 400.\nOutput: {\"type\": \"bug\", \"confidence\": 0.96}\n\nПример 2 (task):\nTitle: Обновить README и добавить инструкцию по запуску в Docker\nBody: Нужно описать переменные окружения из .env.example и команды docker compose up --build для новых разработчиков.\nOutput: {\"type\": \"task\", \"confidence\": 0.92}\n\nПример 3 (feature):\nTitle: Добавить экспорт отчёта в CSV\nBody: Было бы удобно иметь кнопку и эндпоинт GET /reports/export?format=csv для выгрузки таблицы за выбранный период.\nOutput: {\"type\": \"feature\", \"confidence\": 0.94}\n\nПример 4 (unknown):\nTitle: Помогите\nBody: Что-то не так с проектом, ничего не понятно, посмотрите плиз.\nOutput: {\"type\": \"unknown\", \"confidence\": 0.42}\n\nТеперь классифицируй следующий Issue:\nTitle: {{ $json.title }}\nBody: {{ $json.body }}\nOutput:"
+      },
+      "id": "b1f2c3d4-1003-4a00-8000-000000000003",
+      "name": "Classify Issue LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-5.2",
+          "mode": "list",
+          "cachedResultName": "openai/gpt-5.2"
+        },
+        "options": {}
+      },
+      "id": "b1f2c3d4-1004-4a00-8000-000000000004",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        460
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "HRWW8dHI5ZqcvHv9",
+          "name": "OpenAi vsellm.ru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const allowedTypes = new Set(['bug', 'task', 'feature', 'unknown']);\nconst rawItem = $input.first().json || {};\n\nlet rawText = '';\nif (typeof rawItem.text === 'string') {\n  rawText = rawItem.text;\n} else if (typeof rawItem.output === 'string') {\n  rawText = rawItem.output;\n} else if (rawItem.output && typeof rawItem.output === 'object') {\n  rawText = JSON.stringify(rawItem.output);\n} else if (rawItem.text && typeof rawItem.text === 'object') {\n  rawText = JSON.stringify(rawItem.text);\n} else {\n  rawText = JSON.stringify(rawItem);\n}\n\nfunction stripMarkdownFences(str) {\n  const s = String(str || '').trim();\n  const match = s.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n  return match ? match[1].trim() : s;\n}\n\nfunction extractJsonObject(str) {\n  const cleaned = stripMarkdownFences(str);\n  try {\n    return JSON.parse(cleaned);\n  } catch (_) {\n    const start = cleaned.indexOf('{');\n    const end = cleaned.lastIndexOf('}');\n    if (start !== -1 && end > start) {\n      try {\n        return JSON.parse(cleaned.slice(start, end + 1));\n      } catch (__) {}\n    }\n  }\n  return null;\n}\n\nconst parsed = extractJsonObject(rawText);\n\nlet type = 'unknown';\nlet confidence = 0;\n\nif (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {\n  const candidateType = String(parsed.type ?? '').trim().toLowerCase();\n  type = allowedTypes.has(candidateType) ? candidateType : 'unknown';\n\n  const num = Number(parsed.confidence);\n  if (Number.isFinite(num)) {\n    confidence = Math.max(0, Math.min(1, Math.round(num * 100) / 100));\n  } else {\n    confidence = 0;\n  }\n}\n\nif (type === 'unknown' && confidence >= 0.8) {\n  confidence = 0.79;\n}\n\nreturn [\n  {\n    json: {\n      type,\n      confidence,\n    },\n  },\n];"
+      },
+      "id": "b1f2c3d4-1005-4a00-8000-000000000005",
+      "name": "Parse & Validate Classification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        240
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Classify Issue LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Issue LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Issue LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse & Validate Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "instanceId": "68dbbb4e8fa686c3fd4e9982ade6836edb66976f207553e7ac22df961581c78c"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

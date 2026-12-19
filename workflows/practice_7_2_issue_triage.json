@@ -1,0 +1,622 @@
+{
+  "name": "Practice 7.2 - Issue Triage (Main)",
+  "nodes": [
+    {
+      "parameters": {
+        "owner": {
+          "__rl": true,
+          "value": "Oleold",
+          "mode": "list",
+          "cachedResultName": "Oleold",
+          "cachedResultUrl": "https://github.com/Oleold"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "ai-course-sandbox",
+          "mode": "list",
+          "cachedResultName": "ai-course-sandbox",
+          "cachedResultUrl": "https://github.com/Oleold/ai-course-sandbox"
+        },
+        "events": [
+          "issues"
+        ],
+        "options": {}
+      },
+      "id": "b2f2c3d4-2001-4a00-8000-000000000001",
+      "name": "Issue Trigger",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "b2f2c3d4-2999-4a00-8000-000000000001",
+      "notesInFlow": false,
+      "credentials": {
+        "githubApi": {
+          "id": "m4bH8KpPvEKECwJK",
+          "name": "My GitHub"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2f2c3d4-2101-4a00-8000-000000000001",
+              "leftValue": "={{ $json.body.action ?? '' }}",
+              "rightValue": "opened",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2f2c3d4-2002-4a00-8000-000000000002",
+      "name": "Filter Issue Opened",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Practice 7.2 - Sub-workflow: Issue Classifier"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.body.issue.title ?? '' }}",
+            "body": "={{ $json.body.issue.body ?? '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "b2f2c3d4-2003-4a00-8000-000000000003",
+      "name": "Call Issue Classifier",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b2f2c3d4-2201-4a00-8000-000000000001",
+                    "leftValue": "={{ Number($json.confidence ?? 0) }}",
+                    "rightValue": 0.8,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  },
+                  {
+                    "id": "b2f2c3d4-2202-4a00-8000-000000000002",
+                    "leftValue": "={{ !['bug', 'task', 'feature'].includes(String($json.type ?? '').trim().toLowerCase()) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "unknown"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b2f2c3d4-2203-4a00-8000-000000000003",
+                    "leftValue": "={{ String($json.type ?? '').trim().toLowerCase() }}",
+                    "rightValue": "bug",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bug"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b2f2c3d4-2204-4a00-8000-000000000004",
+                    "leftValue": "={{ String($json.type ?? '').trim().toLowerCase() }}",
+                    "rightValue": "task",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "task"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b2f2c3d4-2205-4a00-8000-000000000005",
+                    "leftValue": "={{ String($json.type ?? '').trim().toLowerCase() }}",
+                    "rightValue": "feature",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "feature"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "fallback"
+        }
+      },
+      "id": "b2f2c3d4-2004-4a00-8000-000000000004",
+      "name": "Route by Classification",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        760,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/Oleold/ai-course-sandbox/issues/{{ $('Filter Issue Opened').first().json.body.issue.number }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: ['needs-triage'] }) }}",
+        "options": {}
+      },
+      "id": "b2f2c3d4-2005-4a00-8000-000000000005",
+      "name": "Add Label needs-triage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        0
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "l3rvJZQBJ98IxcSb",
+          "name": "Bearer Auth account 141"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/Oleold/ai-course-sandbox/issues/{{ $('Filter Issue Opened').first().json.body.issue.number }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: ['bug'] }) }}",
+        "options": {}
+      },
+      "id": "b2f2c3d4-2006-4a00-8000-000000000006",
+      "name": "Add Label bug",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        200
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "l3rvJZQBJ98IxcSb",
+          "name": "Bearer Auth account 141"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "issue",
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "Oleold",
+          "mode": "list",
+          "cachedResultName": "Oleold",
+          "cachedResultUrl": "https://github.com/Oleold"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "ai-course-sandbox",
+          "mode": "list",
+          "cachedResultName": "ai-course-sandbox",
+          "cachedResultUrl": "https://github.com/Oleold/ai-course-sandbox"
+        },
+        "issueNumber": "={{ $('Filter Issue Opened').first().json.body.issue.number }}",
+        "body": "=Спасибо за сообщение об ошибке! Issue автоматически классифицирован как **bug** (уверенность: {{ Math.round(Number($('Call Issue Classifier').first().json.confidence) * 100) }}%). Мы проверим детали воспроизведения и возьмём проблему в работу."
+      },
+      "id": "b2f2c3d4-2007-4a00-8000-000000000007",
+      "name": "Comment bug",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        200
+      ],
+      "webhookId": "b2f2c3d4-2999-4a00-8000-000000000007",
+      "credentials": {
+        "githubApi": {
+          "id": "m4bH8KpPvEKECwJK",
+          "name": "My GitHub"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/Oleold/ai-course-sandbox/issues/{{ $('Filter Issue Opened').first().json.body.issue.number }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: ['task'] }) }}",
+        "options": {}
+      },
+      "id": "b2f2c3d4-2008-4a00-8000-000000000008",
+      "name": "Add Label task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        400
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "l3rvJZQBJ98IxcSb",
+          "name": "Bearer Auth account 141"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "issue",
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "Oleold",
+          "mode": "list",
+          "cachedResultName": "Oleold",
+          "cachedResultUrl": "https://github.com/Oleold"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "ai-course-sandbox",
+          "mode": "list",
+          "cachedResultName": "ai-course-sandbox",
+          "cachedResultUrl": "https://github.com/Oleold/ai-course-sandbox"
+        },
+        "issueNumber": "={{ $('Filter Issue Opened').first().json.body.issue.number }}",
+        "body": "=Спасибо за задачу! Issue автоматически классифицирован как **task** (уверенность: {{ Math.round(Number($('Call Issue Classifier').first().json.confidence) * 100) }}%). Команда рассмотрит её при планировании."
+      },
+      "id": "b2f2c3d4-2009-4a00-8000-000000000009",
+      "name": "Comment task",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        400
+      ],
+      "webhookId": "b2f2c3d4-2999-4a00-8000-000000000009",
+      "credentials": {
+        "githubApi": {
+          "id": "m4bH8KpPvEKECwJK",
+          "name": "My GitHub"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/Oleold/ai-course-sandbox/issues/{{ $('Filter Issue Opened').first().json.body.issue.number }}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: ['feature'] }) }}",
+        "options": {}
+      },
+      "id": "b2f2c3d4-2010-4a00-8000-000000000010",
+      "name": "Add Label feature",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        600
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "l3rvJZQBJ98IxcSb",
+          "name": "Bearer Auth account 141"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "issue",
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "Oleold",
+          "mode": "list",
+          "cachedResultName": "Oleold",
+          "cachedResultUrl": "https://github.com/Oleold"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "ai-course-sandbox",
+          "mode": "list",
+          "cachedResultName": "ai-course-sandbox",
+          "cachedResultUrl": "https://github.com/Oleold/ai-course-sandbox"
+        },
+        "issueNumber": "={{ $('Filter Issue Opened').first().json.body.issue.number }}",
+        "body": "=Спасибо за предложение! Issue автоматически классифицирован как **feature** (уверенность: {{ Math.round(Number($('Call Issue Classifier').first().json.confidence) * 100) }}%). Мы оценим идею и вернёмся с обратной связью."
+      },
+      "id": "b2f2c3d4-2011-4a00-8000-000000000011",
+      "name": "Comment feature",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        600
+      ],
+      "webhookId": "b2f2c3d4-2999-4a00-8000-000000000011",
+      "credentials": {
+        "githubApi": {
+          "id": "m4bH8KpPvEKECwJK",
+          "name": "My GitHub"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Issue Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter Issue Opened",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Issue Opened": {
+      "main": [
+        [
+          {
+            "node": "Call Issue Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Issue Classifier": {
+      "main": [
+        [
+          {
+            "node": "Route by Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Classification": {
+      "main": [
+        [
+          {
+            "node": "Add Label needs-triage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Label bug",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Label task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Label feature",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Label needs-triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Label bug": {
+      "main": [
+        [
+          {
+            "node": "Comment bug",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Label task": {
+      "main": [
+        [
+          {
+            "node": "Comment task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Label feature": {
+      "main": [
+        [
+          {
+            "node": "Comment feature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "instanceId": "68dbbb4e8fa686c3fd4e9982ade6836edb66976f207553e7ac22df961581c78c"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
