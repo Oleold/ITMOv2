@@ -1,0 +1,547 @@
+{
+  "name": "Practice 7.2 - Weekly GitHub Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * MON"
+            }
+          ]
+        }
+      },
+      "id": "975fa504-2d10-46bd-bb24-b87f6b6cbfdb",
+      "name": "Weekly Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/Oleold/ai-course-sandbox/issues?state=all&since={{ new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() }}&per_page=100",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2981261-4768-4d66-a330-eafd1d67f61b",
+      "name": "Get Opened Issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "lKtCIJqiW7lHUiTX",
+          "name": "Bearer Auth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/Oleold/ai-course-sandbox/issues?state=closed&since={{ new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() }}&per_page=100",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9f72b6d8-10ac-4de6-8e99-6a66769a5ef9",
+      "name": "Get Closed Issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "lKtCIJqiW7lHUiTX",
+          "name": "Bearer Auth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/Oleold/ai-course-sandbox/pulls?state=all&sort=created&direction=desc&per_page=100",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0638f322-c144-4428-808f-4c79695034fa",
+      "name": "Get Opened PRs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "lKtCIJqiW7lHUiTX",
+          "name": "Bearer Auth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/Oleold/ai-course-sandbox/pulls?state=closed&sort=updated&direction=desc&per_page=100",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3fbd14ad-ad84-4090-bb74-8dda0fd3be5a",
+      "name": "Get Closed PRs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "lKtCIJqiW7lHUiTX",
+          "name": "Bearer Auth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const now = new Date();\nconst sinceDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);\n\nfunction getIsoWeekKey(date) {\n  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));\n  const dayNum = d.getUTCDay() || 7;\n  d.setUTCDate(d.getUTCDate() + 4 - dayNum);\n  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));\n  const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);\n  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;\n}\n\nfunction extractValidItems(nodeName) {\n  const items = $(nodeName).all();\n  const seen = new Set();\n  const result = [];\n  for (const wrapper of items) {\n    const item = wrapper?.json;\n    if (!item || typeof item !== 'object' || !item.id) continue;\n    if (seen.has(item.id)) continue;\n    seen.add(item.id);\n    result.push(item);\n  }\n  return result;\n}\n\nfunction isInWindow(dateStr) {\n  if (!dateStr) return false;\n  const dt = new Date(dateStr);\n  return !Number.isNaN(dt.getTime()) && dt >= sinceDate && dt <= now;\n}\n\nconst openedIssues = extractValidItems('Get Opened Issues')\n  .filter((item) => !item.pull_request && isInWindow(item.created_at));\n\nconst closedIssues = extractValidItems('Get Closed Issues')\n  .filter((item) => !item.pull_request && isInWindow(item.closed_at));\n\nconst openedPrs = extractValidItems('Get Opened PRs')\n  .filter((item) => isInWindow(item.created_at));\n\nconst closedPrs = extractValidItems('Get Closed PRs')\n  .filter((item) => isInWindow(item.closed_at));\n\nconst typePriority = ['bug', 'task', 'feature', 'needs-triage'];\nconst by_type = {\n  bug: 0,\n  task: 0,\n  feature: 0,\n  'needs-triage': 0,\n  other: 0,\n};\n\nfunction classifyIssueType(issue) {\n  const labelNames = Array.isArray(issue.labels)\n    ? issue.labels.map((l) => String(typeof l === 'string' ? l : l?.name || '').trim().toLowerCase())\n    : [];\n  for (const key of typePriority) {\n    if (labelNames.includes(key)) return key;\n  }\n  return 'other';\n}\n\nconst uniqueIssues = new Map();\nfor (const issue of [...openedIssues, ...closedIssues]) {\n  uniqueIssues.set(issue.id, issue);\n}\nfor (const issue of uniqueIssues.values()) {\n  const issueType = classifyIssueType(issue);\n  by_type[issueType] = (by_type[issueType] || 0) + 1;\n}\n\nconst by_author = {};\nfunction touchAuthor(item, field) {\n  const login = item.user?.login || 'unknown';\n  if (!by_author[login]) {\n    by_author[login] = {\n      opened_issues: 0,\n      closed_issues: 0,\n      opened_prs: 0,\n      closed_prs: 0,\n      total: 0,\n    };\n  }\n  by_author[login][field] += 1;\n  by_author[login].total += 1;\n}\n\nfor (const item of openedIssues) touchAuthor(item, 'opened_issues');\nfor (const item of closedIssues) touchAuthor(item, 'closed_issues');\nfor (const item of openedPrs) touchAuthor(item, 'opened_prs');\nfor (const item of closedPrs) touchAuthor(item, 'closed_prs');\n\nconst week_key = getIsoWeekKey(now);\nconst created_at = now.toISOString();\n\nreturn [\n  {\n    json: {\n      repo: 'Oleold/ai-course-sandbox',\n      week_key,\n      period_start: sinceDate.toISOString(),\n      period_end: created_at,\n      opened_issues: openedIssues.length,\n      closed_issues: closedIssues.length,\n      opened_prs: openedPrs.length,\n      closed_prs: closedPrs.length,\n      by_type,\n      by_author,\n      by_type_json: JSON.stringify(by_type),\n      by_author_json: JSON.stringify(by_author),\n      created_at,\n    },\n  },\n];"
+      },
+      "id": "4da270aa-968b-4104-b9ec-6673219ffd74",
+      "name": "Aggregate Weekly Stats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yatUTtk3ZCEDisIu",
+          "mode": "list",
+          "cachedResultName": "weekly_stats",
+          "cachedResultUrl": "/projects/OHTQ5tKbsnfSvCqH/datatables/yatUTtk3ZCEDisIu"
+        },
+        "returnAll": true
+      },
+      "id": "fa973e37-c918-425d-ae1f-1c311498ef25",
+      "name": "Get Previous Weekly Stats",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const current = $('Aggregate Weekly Stats').first().json;\nconst rows = $input.all().map((item) => item?.json).filter((row) => {\n  return (\n    row &&\n    typeof row === 'object' &&\n    typeof row.week_key === 'string' &&\n    row.week_key.trim() !== '' &&\n    row.week_key.trim() !== current.week_key\n  );\n});\n\nrows.sort((a, b) => {\n  const weekCmp = String(b.week_key).localeCompare(String(a.week_key));\n  if (weekCmp !== 0) return weekCmp;\n  const timeA = Date.parse(a.created_at || '') || 0;\n  const timeB = Date.parse(b.created_at || '') || 0;\n  return timeB - timeA;\n});\n\nconst prev = rows.length > 0 ? rows[0] : null;\nconst NO_DATA = 'нет данных за прошлую неделю';\n\nfunction formatDelta(currVal, prevVal) {\n  if (!prev) return NO_DATA;\n  const diff = Number(currVal || 0) - Number(prevVal || 0);\n  if (diff > 0) return `+${diff}`;\n  if (diff < 0) return `${diff}`;\n  return '0';\n}\n\nconst deltas = {\n  opened_issues: formatDelta(current.opened_issues, prev?.opened_issues),\n  closed_issues: formatDelta(current.closed_issues, prev?.closed_issues),\n  opened_prs: formatDelta(current.opened_prs, prev?.opened_prs),\n  closed_prs: formatDelta(current.closed_prs, prev?.closed_prs),\n};\n\nconst prev_values = prev\n  ? {\n      opened_issues: Number(prev.opened_issues || 0),\n      closed_issues: Number(prev.closed_issues || 0),\n      opened_prs: Number(prev.opened_prs || 0),\n      closed_prs: Number(prev.closed_prs || 0),\n    }\n  : null;\n\nconst summary_text_for_llm = [\n  `Репозиторий: ${current.repo}`,\n  `Неделя: ${current.week_key} (${current.period_start.slice(0, 10)} — ${current.period_end.slice(0, 10)})`,\n  `Прошлая неделя для сравнения: ${prev ? prev.week_key : NO_DATA}`,\n  `Открытые Issues: ${current.opened_issues} (Δ: ${deltas.opened_issues})`,\n  `Закрытые Issues: ${current.closed_issues} (Δ: ${deltas.closed_issues})`,\n  `Открытые PR: ${current.opened_prs} (Δ: ${deltas.opened_prs})`,\n  `Закрытые PR: ${current.closed_prs} (Δ: ${deltas.closed_prs})`,\n  `Разбивка Issues по типам: ${JSON.stringify(current.by_type)}`,\n  `Активность авторов: ${JSON.stringify(current.by_author)}`,\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      ...current,\n      has_prev_week: Boolean(prev),\n      prev_week_key: prev ? prev.week_key : null,\n      prev_values,\n      deltas,\n      summary_text_for_llm,\n    },\n  },\n];"
+      },
+      "id": "0a0da654-7e14-4b1a-9659-963b30b2e55a",
+      "name": "Calculate Delta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ты — аналитик разработки. Напиши краткий аналитический блок «AI-комментарий недели» на русском языке (строго 3–4 предложения) по статистике репозитория и динамике Δ.\n\nТребования:\n- Упомяни ключевые цифры по Issues и PR и их изменение относительно прошлой недели (если прошлых данных нет, отметь, что это первая зафиксированная неделя / базовый срез).\n- Кратко прокомментируй распределение Issues по типам (особенно bug и needs-triage, если они есть) и вклад авторов.\n- Заверши коротким практическим выводом или рекомендацией на следующую неделю.\n- Пиши чистым текстом без markdown-заголовков, без списков и без HTML-тегов.\n\nДанные недели:\n{{ $json.summary_text_for_llm }}"
+      },
+      "id": "492d1f9b-02fe-41a2-a116-ab0fd7814ea5",
+      "name": "Generate AI Commentary",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-5.2",
+          "mode": "list",
+          "cachedResultName": "openai/gpt-5.2"
+        },
+        "options": {}
+      },
+      "id": "bd07a9c6-6682-4968-ab49-ee6c9ae72091",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1968,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "3sjCZLuPgC6BhBCo",
+          "name": "OpenAI account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "yatUTtk3ZCEDisIu",
+          "mode": "list",
+          "cachedResultName": "weekly_stats",
+          "cachedResultUrl": "/projects/OHTQ5tKbsnfSvCqH/datatables/yatUTtk3ZCEDisIu"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "week_key": "={{ $('Calculate Delta').first().json.week_key }}",
+            "opened_issues": "={{ $('Calculate Delta').first().json.opened_issues }}",
+            "closed_issues": "={{ $('Calculate Delta').first().json.closed_issues }}",
+            "opened_prs": "={{ $('Calculate Delta').first().json.opened_prs }}",
+            "closed_prs": "={{ $('Calculate Delta').first().json.closed_prs }}",
+            "by_type_json": "={{ $('Calculate Delta').first().json.by_type_json }}",
+            "by_author_json": "={{ $('Calculate Delta').first().json.by_author_json }}",
+            "created_at": "={{ $('Calculate Delta').first().json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "week_key",
+              "displayName": "week_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "opened_issues",
+              "displayName": "opened_issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "closed_issues",
+              "displayName": "closed_issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "opened_prs",
+              "displayName": "opened_prs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "closed_prs",
+              "displayName": "closed_prs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "by_type_json",
+              "displayName": "by_type_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "by_author_json",
+              "displayName": "by_author_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "95dc7330-7906-4fec-a831-bec4d48c7be9",
+      "name": "Save Weekly Stats",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2272,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const stats = $('Calculate Delta').first().json;\nconst llmOut = $('Generate AI Commentary').first().json || {};\nconst aiCommentRaw = typeof llmOut.text === 'string'\n  ? llmOut.text.trim()\n  : typeof llmOut.output === 'string'\n    ? llmOut.output.trim()\n    : 'Не удалось сформировать AI-комментарий для этой недели.';\n\nfunction escapeHtml(val) {\n  return String(val ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n}\n\nfunction deltaBadge(deltaStr) {\n  const s = String(deltaStr ?? '');\n  if (s.startsWith('+')) return `<span style=\"color:#15803d;font-weight:600;\">${escapeHtml(s)}</span>`;\n  if (s.startsWith('-')) return `<span style=\"color:#b91c1c;font-weight:600;\">${escapeHtml(s)}</span>`;\n  if (s === '0') return `<span style=\"color:#4b5563;font-weight:600;\">0</span>`;\n  return `<span style=\"color:#6b7280;font-style:italic;\">${escapeHtml(s)}</span>`;\n}\n\nconst metrics = [\n  { label: 'Открытые Issues', curr: stats.opened_issues, prev: stats.prev_values?.opened_issues, delta: stats.deltas?.opened_issues },\n  { label: 'Закрытые Issues', curr: stats.closed_issues, prev: stats.prev_values?.closed_issues, delta: stats.deltas?.closed_issues },\n  { label: 'Открытые PR', curr: stats.opened_prs, prev: stats.prev_values?.opened_prs, delta: stats.deltas?.opened_prs },\n  { label: 'Закрытые PR', curr: stats.closed_prs, prev: stats.prev_values?.closed_prs, delta: stats.deltas?.closed_prs },\n];\n\nconst metricsRows = metrics.map((m) => `\n  <tr>\n    <td style=\"padding:8px 12px;border:1px solid #e5e7eb;\">${escapeHtml(m.label)}</td>\n    <td style=\"padding:8px 12px;border:1px solid #e5e7eb;text-align:center;font-weight:600;\">${escapeHtml(m.curr)}</td>\n    <td style=\"padding:8px 12px;border:1px solid #e5e7eb;text-align:center;color:#4b5563;\">${stats.has_prev_week ? escapeHtml(m.prev) : '—'}</td>\n    <td style=\"padding:8px 12px;border:1px solid #e5e7eb;text-align:center;\">${deltaBadge(m.delta)}</td>\n  </tr>\n`).join('');\n\nconst typeOrder = ['bug', 'task', 'feature', 'needs-triage', 'other'];\nconst typeRows = typeOrder.map((t) => `\n  <tr>\n    <td style=\"padding:7px 12px;border:1px solid #e5e7eb;\"><code>${escapeHtml(t)}</code></td>\n    <td style=\"padding:7px 12px;border:1px solid #e5e7eb;text-align:center;font-weight:600;\">${escapeHtml(stats.by_type?.[t] ?? 0)}</td>\n  </tr>\n`).join('');\n\nconst authorEntries = Object.entries(stats.by_author || {}).sort((a, b) => (b[1]?.total || 0) - (a[1]?.total || 0));\nconst authorRows = authorEntries.length > 0\n  ? authorEntries.map(([login, a]) => `\n    <tr>\n      <td style=\"padding:7px 12px;border:1px solid #e5e7eb;\">@${escapeHtml(login)}</td>\n      <td style=\"padding:7px 12px;border:1px solid #e5e7eb;text-align:center;\">${escapeHtml(a.opened_issues)}</td>\n      <td style=\"padding:7px 12px;border:1px solid #e5e7eb;text-align:center;\">${escapeHtml(a.closed_issues)}</td>\n      <td style=\"padding:7px 12px;border:1px solid #e5e7eb;text-align:center;\">${escapeHtml(a.opened_prs)}</td>\n      <td style=\"padding:7px 12px;border:1px solid #e5e7eb;text-align:center;\">${escapeHtml(a.closed_prs)}</td>\n      <td style=\"padding:7px 12px;border:1px solid #e5e7eb;text-align:center;font-weight:600;\">${escapeHtml(a.total)}</td>\n    </tr>\n  `).join('')\n  : `<tr><td colspan=\"6\" style=\"padding:10px 12px;border:1px solid #e5e7eb;text-align:center;color:#6b7280;\">За последние 7 дней активности авторов не зафиксировано</td></tr>`;\n\nconst periodText = `${escapeHtml(String(stats.period_start || '').slice(0, 10))} — ${escapeHtml(String(stats.period_end || '').slice(0, 10))}`;\nconst comparisonText = stats.has_prev_week\n  ? `Сравнение с прошлой неделей: <b>${escapeHtml(stats.prev_week_key)}</b>`\n  : `Сравнение: <i>нет данных за прошлую неделю</i>`;\n\nconst email_html = `<!DOCTYPE html>\n<html lang=\"ru\">\n<head><meta charset=\"UTF-8\"></head>\n<body style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f3f4f6;margin:0;padding:24px;color:#111827;\">\n  <div style=\"max-width:680px;margin:0 auto;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #e5e7eb;\">\n    <div style=\"background:#111827;color:#ffffff;padding:20px 24px;\">\n      <h1 style=\"margin:0;font-size:20px;\">Еженедельный отчёт GitHub — ${escapeHtml(stats.week_key)}</h1>\n      <p style=\"margin:6px 0 0;font-size:13px;color:#d1d5db;\">Репозиторий: ${escapeHtml(stats.repo)} &nbsp;|&nbsp; Период: ${periodText}</p>\n    </div>\n    <div style=\"padding:24px;\">\n      <p style=\"margin:0 0 12px;font-size:13px;color:#4b5563;\">${comparisonText}</p>\n\n      <h2 style=\"margin:0 0 10px;font-size:16px;\">Сводка за неделю</h2>\n      <table style=\"width:100%;border-collapse:collapse;font-size:14px;margin-bottom:24px;\">\n        <thead>\n          <tr style=\"background:#f9fafb;\">\n            <th style=\"padding:9px 12px;border:1px solid #e5e7eb;text-align:left;\">Показатель</th>\n            <th style=\"padding:9px 12px;border:1px solid #e5e7eb;text-align:center;\">Эта неделя</th>\n            <th style=\"padding:9px 12px;border:1px solid #e5e7eb;text-align:center;\">Прошлая</th>\n            <th style=\"padding:9px 12px;border:1px solid #e5e7eb;text-align:center;\">Δ</th>\n          </tr>\n        </thead>\n        <tbody>${metricsRows}</tbody>\n      </table>\n\n      <h2 style=\"margin:0 0 10px;font-size:16px;\">Issues по типам</h2>\n      <table style=\"width:100%;border-collapse:collapse;font-size:14px;margin-bottom:24px;\">\n        <thead>\n          <tr style=\"background:#f9fafb;\">\n            <th style=\"padding:8px 12px;border:1px solid #e5e7eb;text-align:left;\">Тип (label)</th>\n            <th style=\"padding:8px 12px;border:1px solid #e5e7eb;text-align:center;\">Количество</th>\n          </tr>\n        </thead>\n        <tbody>${typeRows}</tbody>\n      </table>\n\n      <h2 style=\"margin:0 0 10px;font-size:16px;\">Активность по авторам</h2>\n      <table style=\"width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px;\">\n        <thead>\n          <tr style=\"background:#f9fafb;\">\n            <th style=\"padding:8px 10px;border:1px solid #e5e7eb;text-align:left;\">Автор</th>\n            <th style=\"padding:8px 8px;border:1px solid #e5e7eb;text-align:center;\">Issues откр.</th>\n            <th style=\"padding:8px 8px;border:1px solid #e5e7eb;text-align:center;\">Issues закр.</th>\n            <th style=\"padding:8px 8px;border:1px solid #e5e7eb;text-align:center;\">PR откр.</th>\n            <th style=\"padding:8px 8px;border:1px solid #e5e7eb;text-align:center;\">PR закр.</th>\n            <th style=\"padding:8px 8px;border:1px solid #e5e7eb;text-align:center;\">Всего</th>\n          </tr>\n        </thead>\n        <tbody>${authorRows}</tbody>\n      </table>\n\n      <div style=\"background:#eff6ff;border-left:4px solid #2563eb;padding:14px 16px;border-radius:4px;\">\n        <h2 style=\"margin:0 0 6px;font-size:15px;color:#1e3a8a;\">AI-комментарий недели</h2>\n        <p style=\"margin:0;font-size:14px;line-height:1.5;color:#1f2937;\">${escapeHtml(aiCommentRaw).replace(/\\n/g, '<br>')}</p>\n      </div>\n    </div>\n    <div style=\"padding:12px 24px;background:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;\">\n      Сгенерировано автоматически в n8n (Практика 7.2) &middot; Модель: openai/gpt-5.2\n    </div>\n  </div>\n</body>\n</html>`;\n\nconst email_subject = `[GitHub Weekly] ${stats.repo} — ${stats.week_key}`;\n\nreturn [\n  {\n    json: {\n      week_key: stats.week_key,\n      email_subject,\n      email_html,\n    },\n  },\n];"
+      },
+      "id": "0bc065bb-fea4-4d8f-b0e7-a1892cfc8858",
+      "name": "Build HTML Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2528,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "olegesin435@gmail.com",
+        "subject": "={{ $json.email_subject }}",
+        "message": "={{ $json.email_html }}",
+        "options": {}
+      },
+      "id": "6aa62a70-27e8-412c-941e-d1247f270a49",
+      "name": "Send Weekly Report Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2784,
+        0
+      ],
+      "webhookId": "94b2451e-0b47-48d3-8a6c-5a2dc8bf0189",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gjgFdbYHu7NX9cq6",
+          "name": "Gmail account 37"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weekly Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Opened Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Opened Issues": {
+      "main": [
+        [
+          {
+            "node": "Get Closed Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Closed Issues": {
+      "main": [
+        [
+          {
+            "node": "Get Opened PRs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Opened PRs": {
+      "main": [
+        [
+          {
+            "node": "Get Closed PRs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Closed PRs": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Weekly Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Weekly Stats": {
+      "main": [
+        [
+          {
+            "node": "Get Previous Weekly Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Previous Weekly Stats": {
+      "main": [
+        [
+          {
+            "node": "Calculate Delta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Delta": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Commentary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate AI Commentary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Commentary": {
+      "main": [
+        [
+          {
+            "node": "Save Weekly Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Weekly Stats": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML Report": {
+      "main": [
+        [
+          {
+            "node": "Send Weekly Report Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "efabdaf0-a681-431d-9c9c-e2bf11d0771e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "68dbbb4e8fa686c3fd4e9982ade6836edb66976f207553e7ac22df961581c78c"
+  },
+  "nodeGroups": [],
+  "id": "CQ8b0WU3ggvLZxwt",
+  "tags": []
+}
